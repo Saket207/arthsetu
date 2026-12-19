@@ -5,6 +5,7 @@ import { cacheLife } from "next/cache";
 import { z } from "zod";
 import { CATALOG_VERSION } from "../catalog";
 import type { Report } from "../engine";
+import type { BillNumbers } from "../price-alert";
 import { Workload, type LeadRequest } from "../schemas";
 import { env } from "./env";
 
@@ -52,15 +53,19 @@ function newReportId(): string {
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
+const numberColumns = (r: BillNumbers) => ({
+  current_monthly_usd: round2(r.currentMonthly),
+  optimised_monthly_usd: round2(r.optimisedMonthly),
+  monthly_savings_usd: round2(r.monthlySavings),
+});
+
 export async function saveReport(workload: Workload, report: Report): Promise<string> {
   const id = newReportId();
   const { error } = await db().from("reports").insert({
     id,
     catalog_version: CATALOG_VERSION,
     input: workload,
-    current_monthly_usd: round2(report.currentMonthly),
-    optimised_monthly_usd: round2(report.optimisedMonthly),
-    monthly_savings_usd: round2(report.monthlySavings),
+    ...numberColumns(report),
   });
   if (error) throw new Error(`saving report failed: ${error.message}`);
   return id;
@@ -69,8 +74,8 @@ export async function saveReport(workload: Workload, report: Report): Promise<st
 const ReportRow = z.object({ input: Workload, created_at: z.string() });
 
 /**
- * A saved workload, or null if there is no such report. Reports never change after they
- * are written, so the result is cached; the page recomputes costs with the current catalog.
+ * A saved workload, or null if there is no such report. The workload never changes after it
+ * is written, so the result is cached; the page recomputes costs with the current catalog.
  */
 export async function getReportInput(id: string): Promise<{ workload: Workload; createdAt: string } | null> {
   "use cache";
@@ -105,4 +110,58 @@ export async function saveLead(lead: LeadRequest): Promise<number> {
 export async function markLeadEmailed(id: number): Promise<void> {
   const { error } = await db().from("leads").update({ email_sent: true }).eq("id", id);
   if (error) throw new Error(`updating lead failed: ${error.message}`);
+}
+
+/** Enough for one weekly run, and below the daily limit of the free email plan. */
+const REPORTS_PER_RUN = 40;
+
+const AlertRow = z.object({
+  id: z.string(),
+  input: z.unknown(),
+  current_monthly_usd: z.coerce.number(),
+  optimised_monthly_usd: z.coerce.number(),
+  monthly_savings_usd: z.coerce.number(),
+  leads: z.array(z.object({ id: z.number(), email: z.string() })),
+});
+
+export type ReportToCheck = {
+  id: string;
+  workload: Workload | null;
+  before: BillNumbers;
+  people: { id: number; email: string }[];
+};
+
+/** Reports saved with an older price list, where somebody asked for price emails. */
+export async function getReportsWithOldPrices(): Promise<ReportToCheck[]> {
+  const { data, error } = await db()
+    .from("reports")
+    .select("id, input, current_monthly_usd, optimised_monthly_usd, monthly_savings_usd, leads!inner(id, email)")
+    .eq("leads.wants_price_alerts", true)
+    .neq("catalog_version", CATALOG_VERSION)
+    .order("created_at")
+    .limit(REPORTS_PER_RUN);
+  if (error) throw new Error(`loading reports for price alerts failed: ${error.message}`);
+  return z.array(AlertRow).parse(data).map((row) => ({
+    id: row.id,
+    workload: Workload.safeParse(row.input).data ?? null,
+    before: { currentMonthly: row.current_monthly_usd, optimisedMonthly: row.optimised_monthly_usd, monthlySavings: row.monthly_savings_usd },
+    // One person can save the same report twice. They get one email.
+    people: [...new Map(row.leads.map((l) => [l.email.toLowerCase(), l])).values()],
+  }));
+}
+
+/** Marks a report as checked with today's price list, and keeps the new numbers for the next check. */
+export async function updateReportNumbers(id: string, numbers: BillNumbers | null): Promise<void> {
+  const { error } = await db().from("reports").update({ catalog_version: CATALOG_VERSION, ...(numbers && numberColumns(numbers)) }).eq("id", id);
+  if (error) throw new Error(`updating report failed: ${error.message}`);
+}
+
+/** Stops the price emails for this person on every report they saved. */
+export async function stopPriceAlerts(leadId: number): Promise<void> {
+  const { data, error } = await db().from("leads").select("email").eq("id", leadId).maybeSingle();
+  if (error) throw new Error(`loading lead failed: ${error.message}`);
+  if (!data) return;
+  const { email } = z.object({ email: z.string() }).parse(data);
+  const update = await db().from("leads").update({ wants_price_alerts: false }).eq("email", email);
+  if (update.error) throw new Error(`stopping price alerts failed: ${update.error.message}`);
 }

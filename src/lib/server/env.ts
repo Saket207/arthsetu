@@ -17,6 +17,7 @@ const Env = z.object({
   RESEND_API_KEY: z.string().min(1).optional(),
   EMAIL_FROM: z.string().min(3).default("Arthsetu <onboarding@resend.dev>"),
   RATE_LIMIT_SALT: z.string().min(16).optional(),
+  CRON_SECRET: z.string().min(16).optional(),
   SITE_URL: z.url().optional(),
   VERCEL_PROJECT_PRODUCTION_URL: z.string().optional(),
 });
