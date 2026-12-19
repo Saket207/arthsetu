@@ -14,6 +14,7 @@ import {
   TASK_TYPES,
   type TaskType,
 } from "./schemas";
+import { TYPICAL_TOKENS } from "./typical";
 
 export const INTAKE_MAX_OUTPUT_TOKENS = 2048;
 
@@ -33,19 +34,6 @@ const PERIODS_PER_MONTH: Record<IntakeModelLine["volumePeriod"], number> = {
 /** Average LLM calls behind one unit: a chat is about 4 turns, an agent task about 10 steps. */
 const CALLS_PER_UNIT: Record<IntakeModelLine["volumeUnit"], number> = { call: 1, conversation: 4, agent_task: 10 };
 
-/**
- * Typical tokens per call. `fixed` is the part that repeats on every call (system prompt,
- * instructions, tool definitions) and can be cached; `variable` changes each time (the
- * user's message, retrieved passages, the document).
- */
-const TYPICAL_TOKENS: Record<TaskType, { fixed: number; variable: number; output: number }> = {
-  chat: { fixed: 800, variable: 600, output: 250 },
-  classification: { fixed: 400, variable: 300, output: 20 },
-  summarisation: { fixed: 200, variable: 1_500, output: 225 },
-  rag: { fixed: 500, variable: 2_500, output: 300 },
-  code: { fixed: 600, variable: 2_400, output: 600 },
-  agentic: { fixed: 4_000, variable: 4_000, output: 500 },
-};
 const SYSTEM_PROMPT_TOKENS = { long: 2_000, short: 300 } as const;
 const DOCUMENT_TOKENS = { short_message: 300, email: 600, web_page: 1_500, long_document: 8_000 } as const;
 /** A summary is about 15% of the document, and rarely longer than 800 tokens. */
