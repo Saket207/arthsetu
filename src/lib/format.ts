@@ -10,14 +10,21 @@ export function formatUsd(n: number): string {
   });
 }
 
+/** Whole dollars for headlines: "$60", never "$59.85". */
+export function formatWholeUsd(n: number): string {
+  return `$${Math.round(n).toLocaleString("en-US")}`;
+}
+
 /** "6M", "40k", "950" */
 export function formatCount(n: number): string {
   return new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n);
 }
 
-/** Price per 1M tokens: "$0.075", "$2.50", "$40" */
+/** Price per 1M tokens: "$0.075", "$0.10", "$2.50", "$40" */
 export function formatRate(n: number): string {
-  return `$${n < 1 ? Number(n.toPrecision(3)) : n.toFixed(n % 1 === 0 ? 0 : 2)}`;
+  if (n >= 1) return `$${n.toFixed(n % 1 === 0 ? 0 : 2)}`;
+  const short = String(Number(n.toPrecision(3)));
+  return `$${short.length < 4 ? n.toFixed(2) : short}`;
 }
 
 /** Short money for chart axes: "$0", "$500", "$20K", "$1.5M" */
