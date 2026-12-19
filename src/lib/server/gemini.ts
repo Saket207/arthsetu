@@ -12,8 +12,10 @@ import type { IntakeResponse } from "../schemas";
 import { releaseLlmBudget, reserveLlmBudget } from "./db";
 import { env } from "./env";
 
-const TIMEOUT_MS = 8_000;
-const RETRY_DELAY_MS = 300;
+// A long description takes Gemini about 10 seconds on a busy day.
+const TIMEOUT_MS = 20_000;
+/** How long to wait before each new try when Gemini is overloaded. */
+const RETRY_DELAYS_MS = [500, 1_500, 3_000];
 
 const FALLBACK = {
   off: "Our AI helper is switched off right now. Please fill in the form below yourself. It takes about a minute.",
@@ -60,11 +62,11 @@ export async function extractWorkload(description: string): Promise<IntakeRespon
   const ai = new GoogleGenAI({
     apiKey: e.GEMINI_API_KEY,
     // No SDK retries: it tries 5 times by default, which could cost more than we reserved.
-    // We retry once ourselves, and only for "overloaded" errors (see below).
+    // We retry ourselves, and only for "overloaded" errors (see below).
     httpOptions: { retryOptions: { attempts: 1 } },
   });
 
-  // One deadline for everything, including the retry. We stop waiting ourselves: the SDK's
+  // One deadline for everything, including the retries. We stop waiting ourselves: the SDK's
   // `timeout` option is also sent to Google, which rejects any deadline under 10 seconds.
   const deadline = AbortSignal.timeout(TIMEOUT_MS);
   const callGemini = () =>
@@ -83,14 +85,21 @@ export async function extractWorkload(description: string): Promise<IntakeRespon
       },
     });
 
+  const callWithRetry = async (tries = 0): ReturnType<typeof callGemini> => {
+    try {
+      return await callGemini();
+    } catch (err) {
+      // 503 = overloaded: Google did no work, so trying again can't exceed the reservation.
+      const delay = RETRY_DELAYS_MS[tries];
+      if (!(err instanceof ApiError && err.status === 503) || delay === undefined) throw err;
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      return callWithRetry(tries + 1);
+    }
+  };
+
   let text: string | undefined;
   try {
-    const res = await callGemini().catch(async (err: unknown) => {
-      // 503 = overloaded: Google did no work, so a second try can't exceed the reservation.
-      if (!(err instanceof ApiError && err.status === 503)) throw err;
-      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
-      return callGemini();
-    });
+    const res = await callWithRetry();
     text = res.text;
     const usage = res.usageMetadata;
     if (usage) {
