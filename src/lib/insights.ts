@@ -1,9 +1,9 @@
 /**
  * Turns a report into the numbers behind each chart. Pure functions, no React, so the
- * charts only draw and every number can be tested.
+ * dashboard only draws and every number can be tested.
  */
-import { ACCEPTED_TIERS, type Model, PROVIDERS, TIER_THRESHOLDS } from "./catalog";
-import { type Lever, LEVERS, type LineResult, type Report, computeReport, ratesFor } from "./engine";
+import { type Model, PROVIDERS } from "./catalog";
+import { type Lever, LEVERS, type LineResult, type Report, ratesFor } from "./engine";
 import type { WorkloadLine } from "./schemas";
 
 export const jobName = (l: LineResult, index: number): string => l.line.name || `Job ${index + 1}`;
@@ -26,19 +26,6 @@ export function billSteps(report: Report): BillStep[] {
     left = Math.max(0, before - saving);
     return { lever, saving, before, after: left };
   });
-}
-
-// --- the next 12 months ------------------------------------------------------------------
-
-export type MonthTotal = { month: number; today: number; optimised: number };
-
-/** Total spent after 0 to 12 months, if usage stays the same. */
-export function yearAhead(report: Report): MonthTotal[] {
-  return Array.from({ length: 13 }, (_, month) => ({
-    month,
-    today: report.currentMonthly * month,
-    optimised: report.optimisedMonthly * month,
-  }));
 }
 
 // --- where the money goes ----------------------------------------------------------------
@@ -86,22 +73,15 @@ export function changeFor(l: LineResult): string {
 
 // --- what if the numbers change ------------------------------------------------------------
 
-export type Scenario = { label: string; saving: number };
+/** How much more or less AI is used, and how long the answers are. 1 means the visitor's own numbers. */
+export type WhatIf = { use: number; answers: number };
 
-const WHAT_IF: { label: string; change: (l: WorkloadLine) => Partial<WorkloadLine> }[] = [
-  { label: "Your numbers", change: () => ({}) },
-  { label: "You use AI half as much", change: (l) => ({ requestsPerMonth: l.requestsPerMonth / 2 }) },
-  { label: "You use AI twice as much", change: (l) => ({ requestsPerMonth: l.requestsPerMonth * 2 }) },
-  { label: "Answers are twice as long", change: (l) => ({ outputTokens: l.outputTokens * 2 }) },
-  { label: "No text is repeated", change: () => ({ cachedPrefixPercent: 0 }) },
-  { label: "Every job needs top quality", change: () => ({ quality: "frontier" }) },
-];
-
-/** The monthly saving if one of the user's numbers were different. The first row is the report itself. */
-export function whatIf(report: Report, catalog?: readonly Model[]): Scenario[] {
-  return WHAT_IF.map(({ label, change }) => ({
-    label,
-    saving: computeReport({ lines: report.lines.map((l) => ({ ...l.line, ...change(l.line) })) }, catalog).monthlySavings,
+/** The same jobs with other numbers, for the sliders on the report. */
+export function changeWorkload(lines: WorkloadLine[], { use, answers }: WhatIf): WorkloadLine[] {
+  return lines.map((l) => ({
+    ...l,
+    requestsPerMonth: Math.max(1, Math.round(l.requestsPerMonth * use)),
+    outputTokens: Math.max(1, Math.round(l.outputTokens * answers)),
   }));
 }
 
@@ -134,30 +114,17 @@ export function providerTotals(report: Report): ProviderTotal[] {
   }).sort((a, b) => a.missing - b.missing || a.monthly - b.monthly);
 }
 
-// --- quality ---------------------------------------------------------------------------------
+// --- one model for everything --------------------------------------------------------------
 
-/** The lowest quality score that is good enough for this job. */
-export function neededScore(line: WorkloadLine): number {
-  return Math.min(
-    ...ACCEPTED_TIERS[line.quality].map((tier) => (tier === "unsuitable" ? Infinity : TIER_THRESHOLDS[line.taskType][tier])),
-  );
-}
+export type ModelTotal = { model: Model; monthly: number; /** Jobs this model is too weak for. */ missing: number };
 
-// --- axes ------------------------------------------------------------------------------------
-
-/** Round axis steps (1, 2 or 5 x a power of ten) from 0 to just above `max`. */
-export function niceTicks(max: number, count = 4): number[] {
-  if (max <= 0) return [0];
-  const rough = max / count;
-  const power = 10 ** Math.floor(Math.log10(rough));
-  const step = [1, 2, 5, 10].map((m) => m * power).find((s) => s >= rough) ?? rough;
-  return Array.from({ length: Math.ceil(max / step) + 1 }, (_, i) => i * step);
-}
-
-/** Axis steps for a scale that grows 1, 10, 100. Adds 3, 30, 300 when there would be too few. */
-export function logTicks(min: number, max: number): number[] {
-  const within = (n: number) => n >= min && n <= max;
-  const powers = Array.from({ length: 24 }, (_, i) => 10 ** (i - 8));
-  const coarse = powers.filter(within);
-  return coarse.length >= 3 ? coarse : powers.flatMap((p) => [p, 3 * p]).filter(within);
+/** The whole bill if one model did every job. Models that are good enough for all jobs come first. */
+export function modelTotals(report: Report): ModelTotal[] {
+  const models = report.lines[0]?.comparison.map((c) => c.model) ?? [];
+  return models
+    .map((model) => {
+      const jobs = report.lines.flatMap((l) => l.comparison.filter((c) => c.model.id === model.id));
+      return { model, monthly: jobs.reduce((sum, c) => sum + c.monthlyCost, 0), missing: jobs.filter((c) => !c.meetsBar).length };
+    })
+    .sort((a, b) => a.missing - b.missing || a.monthly - b.monthly);
 }

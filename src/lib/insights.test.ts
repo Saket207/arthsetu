@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { MODELS, tierFor } from "./catalog";
+import { MODELS } from "./catalog";
 import { computeReport } from "./engine";
-import { billSteps, logTicks, neededScore, niceTicks, providerTotals, readWriteSplit, spendShares, topActions, whatIf, yearAhead } from "./insights";
-import { QUALITY_LEVELS, TASK_TYPES, type WorkloadLine } from "./schemas";
+import { billSteps, changeWorkload, modelTotals, providerTotals, readWriteSplit, spendShares, topActions } from "./insights";
+import type { WorkloadLine } from "./schemas";
 
 const job = (name: string, overrides: Partial<WorkloadLine> = {}): WorkloadLine => ({
   name,
@@ -26,11 +26,6 @@ describe("chart numbers", () => {
     steps.slice(1).forEach((s, i) => expect(s.before).toBe(steps[i]?.after));
   });
 
-  it("ends the year chart on the yearly saving shown at the top of the report", () => {
-    const last = yearAhead(report).at(-1);
-    expect((last?.today ?? 0) - (last?.optimised ?? 0)).toBeCloseTo(report.annualSavings, 6);
-  });
-
   it("splits the bill so the parts always add up to the whole", () => {
     const many = computeReport({ lines: Array.from({ length: 9 }, (_, i) => job(`Job ${i}`, { requestsPerMonth: 1_000 * (i + 1) })) });
     const shares = spendShares(many);
@@ -49,23 +44,19 @@ describe("chart numbers", () => {
     expect(actions.at(-1)?.job).toBe("Small");
   });
 
-  it("starts the what-if chart with the report's own saving, and scales with use", () => {
-    const [own, half, double] = whatIf(report);
-    expect(own?.saving).toBe(report.monthlySavings);
-    expect(half?.saving).toBeCloseTo(report.monthlySavings / 2, 6);
-    expect(double?.saving).toBeCloseTo(report.monthlySavings * 2, 6);
+  it("keeps the report the same when the sliders are untouched, and scales the saving with use", () => {
+    const lines = report.lines.map((l) => l.line);
+    const saving = (use: number) => computeReport({ lines: changeWorkload(lines, { use, answers: 1 }) }).monthlySavings;
+    expect(changeWorkload(lines, { use: 1, answers: 1 })).toEqual(lines);
+    expect(saving(2)).toBeCloseTo(report.monthlySavings * 2, 6);
   });
 
-  it("draws the 'good enough' line exactly where the engine draws it", () => {
-    for (const taskType of TASK_TYPES) for (const quality of QUALITY_LEVELS) {
-      const r = computeReport({ lines: [job("x", { taskType, quality })] }).lines[0];
-      for (const c of r?.comparison ?? []) {
-        const score = c.model.qualityScore;
-        if (score !== null) expect(c.meetsBar).toBe(score >= neededScore(job("x", { taskType, quality })));
-        expect(c.tier).toBe(tierFor(c.model, taskType));
-      }
-      expect(r?.comparison).toHaveLength(MODELS.filter((m) => !m.legacy).length);
-    }
+  it("says when one model is too weak, and puts the cheapest complete model first", () => {
+    const totals = modelTotals(report);
+    expect(totals).toHaveLength(MODELS.filter((m) => !m.legacy).length);
+    const complete = totals.filter((t) => t.missing === 0);
+    expect(totals[0]).toBe(complete[0]);
+    expect(complete[0]?.monthly).toBe(Math.min(...complete.map((t) => t.monthly)));
   });
 
   it("adds up one company's bill from its cheapest good-enough models, and never hides a missing job", () => {
@@ -79,12 +70,5 @@ describe("chart numbers", () => {
       expect(t.monthly).toBeCloseTo(costs.filter((c) => c !== Infinity).reduce((a, b) => a + b, 0), 6);
     }
     expect(totals.map((t) => t.missing)).toEqual(totals.map((t) => t.missing).toSorted((a, b) => a - b));
-  });
-
-  it("picks round numbers for the axes", () => {
-    expect(niceTicks(71_052)).toEqual([0, 20_000, 40_000, 60_000, 80_000]);
-    expect(niceTicks(0)).toEqual([0]);
-    expect(logTicks(8, 1_500)).toEqual([10, 100, 1_000]);
-    expect(logTicks(20, 150)).toEqual([30, 100]);
   });
 });
