@@ -154,3 +154,10 @@ export const LeadRequest = z.object({
   website: z.string().max(200).optional(),
 });
 export type LeadRequest = z.infer<typeof LeadRequest>;
+
+/** Body and answer of POST /api/reports/[id]/fixed, which stops or restarts the waiting clock. */
+export const FixedRequest = z.object({ fixed: z.boolean() });
+export const FixedResponse = z.discriminatedUnion("ok", [
+  z.object({ ok: z.literal(true), fixedAt: z.string().nullable() }),
+  z.object({ ok: z.literal(false), message: z.string() }),
+]);

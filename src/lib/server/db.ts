@@ -89,6 +89,26 @@ export async function getReportInput(id: string): Promise<{ workload: Workload; 
   return row.success ? { workload: row.data.input, createdAt: row.data.created_at } : null;
 }
 
+const FixedRow = z.object({ fixed_at: z.string().nullable() });
+
+/**
+ * When the team said "we fixed it", or null. Not cached like the workload, because everyone
+ * who opens the link must see the clock stop at once.
+ */
+export async function getReportFixed(id: string): Promise<{ fixedAt: string | null } | null> {
+  const { data, error } = await db().from("reports").select("fixed_at").eq("id", id).maybeSingle();
+  if (error) throw new Error(`loading the waiting clock failed: ${error.message}`);
+  return data ? { fixedAt: FixedRow.parse(data).fixed_at } : null;
+}
+
+/** Stops or restarts the clock. Null if there is no such report. A second "fixed" keeps the first date. */
+export async function setReportFixed(id: string, fixed: boolean): Promise<{ fixedAt: string | null } | null> {
+  const update = db().from("reports").update({ fixed_at: fixed ? new Date().toISOString() : null }).eq("id", id);
+  const { error } = await (fixed ? update.is("fixed_at", null) : update);
+  if (error) throw new Error(`saving the waiting clock failed: ${error.message}`);
+  return getReportFixed(id);
+}
+
 export async function saveLead(lead: LeadRequest): Promise<number> {
   const { data, error } = await db()
     .from("leads")

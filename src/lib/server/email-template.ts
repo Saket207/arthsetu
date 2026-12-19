@@ -5,6 +5,7 @@ import { formatUsd } from "../format";
 import type { BillNumbers } from "../price-alert";
 import { changeFor, jobName, percentOf, topActions } from "../insights";
 import { LEVER_EXPLAINED, LEVER_LABELS } from "../labels";
+import { costPerDay } from "../waiting";
 import { linkedInShareUrl, xShareUrl } from "../share";
 
 export type ReportEmailContent = {
@@ -48,6 +49,7 @@ export function emailText(c: ReportEmailContent): string {
     `You pay today: ${formatUsd(r.currentMonthly)} a month`,
     `You could pay: ${formatUsd(r.optimisedMonthly)} a month`,
     `You save: ${formatUsd(r.monthlySavings)} a month, ${formatUsd(r.annualSavings)} a year`,
+    ...(r.verdict === "low" ? [] : [`Every day of waiting costs about ${formatUsd(costPerDay(r.monthlySavings))}`]),
     "",
     ...(r.verdict === "low" ? [] : ["What to do first:", ...topActions(r).map((a, i) => `${i + 1}. ${a.job}: ${changeFor(a.line)}. Saves ${formatUsd(a.saving)} a month.`), ""]),
     `Open your full report: ${c.reportUrl}`,
@@ -69,7 +71,7 @@ export function emailHtml(c: ReportEmailContent): string {
   const url = esc(c.reportUrl);
   const percentLess = Math.round(percentOf(r.monthlySavings, r.currentMonthly));
   const rows = `${header(r, percentLess)}
-<tr><td class="pad" style="padding:28px 32px 4px">${tiles(r)}</td></tr>
+<tr><td class="pad" style="padding:28px 32px 4px">${tiles(r)}${low ? "" : waitingNote(r, url)}</td></tr>
 ${section("Today and after", "Your AI bill for one month", bar("Today", r.currentMonthly, r.currentMonthly, BILL_COLORS.today) + bar("After the changes", r.optimisedMonthly, r.currentMonthly, BILL_COLORS.optimised))}
 ${low ? "" : section("What to do first", "The biggest savings come first", actions(r))}
 ${low ? "" : section("Where the savings come from", "Each change takes a piece off the bill", levers(r))}
@@ -138,6 +140,10 @@ function banner(kind: string, lead: string, big: string, note: string, size: num
 <p style="margin:8px 0 0;font-size:18px;color:#efe9dc">${note}</p>
 </div></td></tr>
 <tr><td style="font-size:0;line-height:0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${[BILL_COLORS.today, ...LEVERS.map((l) => LEVER_COLORS[l]), BILL_COLORS.keep, BILL_COLORS.optimised].map((c) => `<td height="6" bgcolor="${c}"></td>`).join("")}</tr></table></td></tr>`;
+}
+
+function waitingNote(r: Report, url: string): string {
+  return `<p style="margin:16px 0 0;padding:14px 16px;border-radius:14px;background:${INK};color:#ffffff;font-size:15px;line-height:1.5">Every day of waiting costs about <strong style="color:#ffc24d">${usd(costPerDay(r.monthlySavings))}</strong>. <a href="${url}#waiting" style="color:#ffc24d">See your waiting clock</a></p>`;
 }
 
 function tiles(r: Report): string {
