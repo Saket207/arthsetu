@@ -1,6 +1,6 @@
 # Tests
 
-32 automated tests, run with [Vitest](https://vitest.dev). None of them call a real API or need any environment variable: most cost engine tests pass in a small fake catalog with round prices, so every expected number can be checked by hand.
+49 automated tests, run with [Vitest](https://vitest.dev). None of them call a real API or need any environment variable: most cost engine tests pass in a small fake catalog with round prices, so every expected number can be checked by hand.
 
 ## How to run
 
@@ -30,24 +30,66 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs `npm run lint`,
 | covers six providers, each with at least two current models | Guards the brief's coverage rule against a future catalog edit. |
 | has unique ids, sane prices and an https source for every model | Every model has a pricing URL, positive prices, and a cache price below its input price. |
 
-## Chart numbers: [`src/lib/insights.test.ts`](src/lib/insights.test.ts) (8 tests)
+## Chart numbers: [`src/lib/insights.test.ts`](src/lib/insights.test.ts) (6 tests)
 
 | Test | What it proves |
 |---|---|
 | walks from today's bill to the new bill with no gaps | In the step chart, each step starts where the one before ended, and the last one ends on the new bill. |
-| ends the year chart on the yearly saving shown at the top of the report | The chart and the headline can never show two different numbers. |
 | splits the bill so the parts always add up to the whole | The pieces per job, and the reading and writing parts, add up to today's bill. |
-| puts the biggest saving first in the to-do list | "What to do first" is sorted by money saved. |
-| starts the what-if chart with the report's own saving, and scales with use | The first bar equals the headline saving, and half or double the use changes it as expected. |
-| draws the "good enough" line exactly where the engine draws it | The dashed line in the quality chart agrees with the engine's own decision. |
-| adds up one company's bill from its cheapest good-enough models, and never hides a missing job | The company chart uses only models that are good enough, and says when a company can't do a job. |
-| picks round numbers for the axes | Axis labels are easy to read. |
+| puts the biggest saving first in the to-do list | "Your plan" is sorted by money saved. |
+| keeps the report the same when the sliders are untouched, and scales the saving with use | The "what if" sliders start on the visitor's own numbers and change the saving as expected. |
+| says when one model is too weak, and puts the cheapest complete model first | The "Model by model" view never praises a model that can't do every job. |
+| adds up one company's bill from its cheapest good-enough models, and never hides a missing job | The company view uses only models that are good enough, and says when a company can't do a job. |
+
+## Report story: [`src/lib/story.test.ts`](src/lib/story.test.ts) (4 tests)
+
+| Test | What it proves |
+|---|---|
+| explains every view: a problem, a fix and a next step, with no broken numbers | No view is missing its story, and no text shows "NaN" or "undefined". |
+| shows exactly 12 months of every amount when the reader switches to a year | "One year" is 12 times "One month" everywhere. |
+| stacks the saving blocks from the new bill up to today's bill | The blocks stand at the right height and add up. |
+| does not talk about savings when there are none | A good setup gets an honest story, not an invented problem. |
+
+## Waiting clock: [`src/lib/waiting.test.ts`](src/lib/waiting.test.ts) (4 tests)
+
+| Test | What it proves |
+|---|---|
+| loses one month of savings in 30 days, and grows evenly | The clock agrees with the monthly saving in the report. |
+| stops the loss when the team fixed it, and then counts the money they keep | After "We fixed it", the lost amount never changes again. |
+| never goes below zero when the visitor's clock is wrong | A computer with the wrong time shows $0, not a minus number. |
+| writes a line for posts only when there is something to say | A new report adds no "waiting cost us $0" to a post. |
+
+## Usage file: [`src/lib/usage-csv.test.ts`](src/lib/usage-csv.test.ts) (5 tests)
+
+| Test | What it proves |
+|---|---|
+| keeps commas, quotes and line breaks that are inside a value | The CSV reader follows the normal CSV rules. |
+| accepts dated names and the longest name, but not other products | `gpt-4o-mini-2024-07-18` is GPT-4o mini, and `gpt-4o-audio-preview` is not GPT-4o. |
+| adds up an OpenAI file and turns 10 days into a month | The sums, the averages per request and the 30-day scale are right. |
+| adds the parts of an Anthropic file and marks the request count as a guess | The four input columns are added, and a value the file doesn't have is marked "Our guess". |
+| says no to a file it can't read | A cost file or an empty file gives a message, not wrong numbers. |
+
+## Price-change emails: [`src/lib/price-alert.test.ts`](src/lib/price-alert.test.ts) (2 tests)
+
+| Test | What it proves |
+|---|---|
+| tells the company when the saving goes up or down enough | Both directions count. |
+| stays quiet for small changes | A change below $1 or 2% sends no email. |
+
+## Home page calculator: [`src/lib/calculator.test.ts`](src/lib/calculator.test.ts) (4 tests)
+
+| Test | What it proves |
+|---|---|
+| works out the example bill | The sum on the display is right. |
+| carries a result into the next sum, and lets you change the operator | It works like a real desk calculator. |
+| handles decimals, percent, float noise and dividing by zero | 0.1 + 0.2 shows 0.3, and dividing by zero shows an error, not "Infinity". |
+| adds commas | Large numbers are easy to read. |
 
 ## Share posts: [`src/lib/share.test.ts`](src/lib/share.test.ts) (1 test)
 
 | Test | What it proves |
 |---|---|
-| always fits on X, even with a huge bill | The ready-made post plus the link stays under 280 characters. |
+| always fits on X, even with a huge bill | The ready-made post plus the link stays under 280 characters, also with the line from the waiting clock. |
 
 ## LLM output validation: [`src/lib/intake.test.ts`](src/lib/intake.test.ts) (10 tests)
 

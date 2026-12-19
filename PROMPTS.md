@@ -4,7 +4,7 @@ Arthsetu uses an LLM in exactly one place: turning a plain-English description i
 
 - Code: prompt and validation in [`src/lib/intake.ts`](src/lib/intake.ts), the API call in [`src/lib/server/gemini.ts`](src/lib/server/gemini.ts).
 - Model: `GEMINI_MODEL`, default `gemini-3.5-flash-lite`, through the official `@google/genai` SDK.
-- Settings: JSON output with a response schema, `maxOutputTokens: 2048` (on Gemini this includes thinking tokens), thinking level `LOW`, an 8-second timeout, and **one retry, only when Gemini answers 503 (overloaded)**, inside the same 8 seconds. The SDK's own retries (5 by default) are off, because they could cost more than we reserved.
+- Settings: JSON output with a response schema, `maxOutputTokens: 2048` (on Gemini this includes thinking tokens), thinking level `LOW`, a 20-second timeout, and **up to three retries, only when Gemini answers 503 (overloaded)**, inside the same 20 seconds. The SDK's own retries (5 by default) are off, because they could cost more than we reserved.
 - No `temperature`: Google's text-generation docs say Gemini 3.5 Flash and later ignore `temperature`, `top_p` and `top_k`, so setting it would only suggest a control we don't have. Determinism comes from the schema and from validation instead.
 
 ## System prompt
@@ -260,7 +260,7 @@ Sent as `responseJsonSchema`. It is generated with `z.toJSONSchema()` from the s
 | Input length | 2,000 characters (8 KB body) | `src/lib/schemas.ts`, `src/app/api/intake/route.ts` |
 | Rate limit | 4 per minute and 25 per day per IP (salted hash) | `src/app/api/intake/route.ts` |
 | Output cap | 2,048 tokens including thinking | `src/lib/intake.ts` |
-| Timeout | 8 s in total, with one retry on 503 | `src/lib/server/gemini.ts` |
+| Timeout | 20 s in total, with up to three retries on 503 | `src/lib/server/gemini.ts` |
 | Daily spend cap | `LLM_DAILY_BUDGET_USD`, default $4, clamped to $5 | `supabase/migrations/0001_init.sql` |
 
 Before every call the server reserves the call's **worst-case** cost in Postgres (`reserve_llm_budget`): one token per character of input (real text is about four characters per token) plus the full 2,048 output tokens, at the model's catalog price. That is about $0.007 per call. The reservation is atomic, so parallel requests can't overspend. After a successful call, the unused part is given back from the real token counts. If the call times out, the whole reservation is kept, because Google may still bill it. If the budget can't be checked at all, the AI is not called (fail closed). When the cap is hit, the endpoint answers "daily limit reached" and the manual form keeps working.
