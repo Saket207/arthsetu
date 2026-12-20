@@ -60,23 +60,11 @@ Arthsetu finds this waste in about one minute. There is no login.
 
 ## 🎬 Demo video
 
-<!--
-  HOW TO ADD THE VIDEO LATER
-
-  Option 1, a player inside this page:
-    Open this file on github.com, press the pencil (Edit), delete the picture line below,
-    and drag your .mp4 file into that place. GitHub uploads it and writes the link for you.
-
-  Option 2, YouTube:
-    Change the link in the line below from the website address to your YouTube link,
-    and change "Coming soon" in docs/images/demo-video.svg.
--->
-
 <div align="center">
 
-<a href="https://arthsetu-seven.vercel.app"><img src="docs/images/demo-video.svg" alt="The demo video is coming soon" width="85%"></a>
+<a href="https://cdn.jsdelivr.net/gh/Saket207/arthsetu@main/docs/arthsetu-demo.mp4"><img src="docs/images/demo-poster.webp" alt="Play the Arthsetu demo video" width="85%"></a>
 
-*The video is coming soon. Until then, you can [try the live website](https://arthsetu-seven.vercel.app).*
+*Press the picture to play it. 5 minutes 41 seconds, with voice and captions. [Download the video](docs/arthsetu-demo.mp4)*
 
 </div>
 
@@ -593,6 +581,10 @@ We save your numbers and work out the report again when someone opens it. So a s
 | [TESTS.md](TESTS.md) | All 49 tests and what they prove |
 | [LANDING_COPY.md](LANDING_COPY.md) | The words on the home page |
 | [LAUNCH_POST.md](LAUNCH_POST.md) | The launch post |
+| [GTM.md](GTM.md) | Who it is for and how it gets its first 100 users |
+| [UNIT_ECONOMICS.md](UNIT_ECONOMICS.md) | What a customer is worth to Meterline, with the math |
+| [METRICS.md](METRICS.md) | The numbers we would watch |
+| [CUSTOMER_CONVERSATIONS.md](CUSTOMER_CONVERSATIONS.md) | Who we contacted and what they said |
 
 <br>
 
