@@ -6,7 +6,7 @@ The brief asks for three real conversations with people who pay for LLM APIs. Th
 
 **Who:** founders and small teams who had just launched a product on Hacker News ("Show HN") and use LLM APIs in it. They are close to the user in [GTM.md](GTM.md): small teams that picked a model at launch and are now paying for it.
 
-**How:** on 20 December 2026 (early morning, India time) I sent **46 personal emails** from my own Gmail, one to each team. Each email named their product, said I am a student building a free tool that estimates LLM API costs, and asked for a 10 to 15 minute call or a few written answers. I sent them slowly, one every 20 to 40 seconds, and wrote to each team only once.
+**How:** on 20 December 2026 (early morning, India time) I sent **46 personal emails** from my own Gmail, one to each team. Each email named their product, said I am a student building a free tool that estimates LLM API costs, and asked for a 10 to 20 minute call or a few written answers. I sent them slowly, one every 20 to 40 seconds, and wrote to each team only once.
 
 **The 46 products I wrote to** (all found through their public Show HN posts):
 
@@ -52,7 +52,7 @@ I have left out people's names and email addresses on purpose, because they did 
 
 ## Conversation 3
 
-**Status:** not done yet.
+**Status:** not done yet. Still nothing on 22Dec
 
 ## The questions I ask
 
