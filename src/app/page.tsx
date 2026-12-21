@@ -17,11 +17,11 @@ import "./home.css";
 
 const FAQ = [
   {
-    q: "Do you save my data?",
+    q: "Is my data stored?",
     a: "We save only what your report link needs: the AI models, the numbers and the job names you typed. We do not save the text you write to describe your work. It goes once to Google's Gemini AI, which fills in the form. We save your email and company only if you give them to us. People who open your report never see them.",
   },
   {
-    q: "Are the numbers correct?",
+    q: "How accurate is this?",
     a: `The prices come from the official price page of each AI company (price list: ${CATALOG_VERSION}), and we list every source. Normal computer code does the maths, not AI, so the same numbers always give the same answer. The result is still an estimate. It depends on the numbers you type and on a few guesses, such as ${CACHE_HIT_RATE * 100}% of requests getting the discount for repeated text. Every report lists these guesses.`,
   },
   {
