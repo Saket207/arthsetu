@@ -267,4 +267,10 @@ Before every call the server reserves the call's **worst-case** cost in Postgres
 
 ## What we tried that didn't work
 
-> TODO (Saket): write this from your own testing once the intake runs against the real API, for example an input that broke an early version and how you changed the prompt. RETRO.md question 3 asks for the same story.
+**1. Letting the AI do the multiplication.** The first prompt asked for requests per month. For *"roz 1000 conversations hoti hain"* (1,000 conversations a day), Gemini 3.5 Flash-Lite returned 12,000 a month instead of 120,000, in both runs. For *"2,000 tasks a month"* from an agent, it returned 2,000 calls instead of 20,000. In that test 82 of 94 fields were right. We changed the prompt to "do not multiply or convert" and moved the maths to code. The same texts then gave 94 of 94, and new texts gave 93 of 94.
+
+**2. Letting the AI fill in missing values.** It guessed a different share of repeated text each time (71% in one run, when our normal value is 77%). Now it returns `null`, and the code uses one fixed value and marks it "Our guess".
+
+**3. Using the bigger model.** Gemini 3.8 Flash answered "503, high demand" 12 times out of 12 on 18 December. Flash-Lite worked 4 times out of 5 in the same test, so we moved to it and added retries.
+
+**4. A short timeout.** We first waited 8 seconds. On a slow night Google needed about 10, so good answers were thrown away. The limit is now 20 seconds.
