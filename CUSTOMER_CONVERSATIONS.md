@@ -18,23 +18,24 @@ I have left out people's names and email addresses on purpose, because they did 
 
 | Result | Count | What it was |
 |---|---|---|
-| Real person, said yes | 1 | One founder (B.G.) said they are happy to help but cannot do a call before 23 December, and offered to answer written questions instead. I sent him the questions on 21 December. |
+| Real person, said yes | 2 | One founder (B.G.) said they are happy to help but cannot do a call before 23 December, and offered to answer written questions instead. One person from a small company that makes a marketing tool for iPhone app developers agreed to a short call on 22 December. |
 | Real person, said no | 1 | One AI product team replied politely that they keep their running costs private and cannot share numbers or join a call. |
 | Automatic replies | 2 | Two "we got your message" support replies. No person followed up. |
 | Bounced | 1 | The address did not exist. |
-| No answer | 41 | |
+| No answer | 40 | |
 
-**Reply rate from people: 2 out of 46 (4%).**
+**Reply rate from people: 3 out of 46 (7%).**
 
 ## What the outreach itself taught me
 
 1. **Teams treat their AI bill as a secret.** The one team that said no did not say "we are busy". They said the costs are private. This made me more sure that the tool must work **without** a login and that a shared report must **never** show the email or company name. Both were already in the product, but now I know they are not small details. They are why someone would try it at all.
-2. **Cold email to strangers is a slow channel.** 46 emails gave 1 conversation. In [GTM.md](GTM.md) I put answering questions in public threads (Hacker News, Reddit) ahead of cold outreach, because there the person has already said they have the problem.
-3. **Written answers are easier to get than calls.** The only yes was for written questions. If I did this again, I would offer "5 questions by email" from the first message.
+2. **Cold email to strangers is a slow channel.** 46 emails gave 2 people who agreed to talk. In [GTM.md](GTM.md) I put answering questions in public threads (Hacker News, Reddit) ahead of cold outreach, because there the person has already said they have the problem.
+3. **Give people a choice of how to answer.** One yes was for written questions and the other was for a call. My first email offered both, and I would do that again.
+4. **A slow reply is not a no.** The second yes came more than a day after my email. I should have started on the first day of the project, not the third.
 
 ## Conversation 1: B.G., founder (written interview, in progress)
 
-**Status:** questions sent on 21 December 2026. Waiting for the answers. When they come, I will add them here with their permission, in this format:
+**Status:** B.G. offered written answers instead of a call. No answers yet. When they come, I will add them here with their permission, in this format:
 
 - **Name or initials:** B.G.
 - **Role:**
@@ -45,9 +46,9 @@ I have left out people's names and email addresses on purpose, because they did 
 - **The most surprising thing they said:**
 - **What it changed in Arthsetu:**
 
-## Conversation 2
+## Conversation 2: iPhone app marketing tool (call, booked)
 
-**Status:** not done yet.
+**Status:** they agreed to a call on 22 December 2026 at 4:15 pm. I will add my notes after the call, in the same format as above.
 
 ## Conversation 3
 

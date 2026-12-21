@@ -565,7 +565,8 @@ We save your numbers and work out the report again when someone opens it. So a s
 - **Email on the live demo.** It uses Resend's free test sender, which can deliver only to the project owner. With your own domain, it can send to everyone.
 - **Usage files.** OpenAI and Anthropic don't publish the exact format. If we can't read your file, the site tells you and does not guess.
 - **Quality levels are general.** A public index can't know your work, so always test first.
-- **Prices change.** They were last collected on 18 December 2026.
+- **Prices change.** They were last checked on 21 December 2026.
+- **The report page is heavy on phones.** On 21 December the home page scored 85 to 90 for mobile speed in Lighthouse, and the report page scored 78 to 79. Both scored 100 for accessibility and best practices.
 - **The clock is open.** There are no accounts, so anyone with the link can press "We fixed it". Anyone can also undo it.
 
 <br>
@@ -585,6 +586,8 @@ We save your numbers and work out the report again when someone opens it. So a s
 | [UNIT_ECONOMICS.md](UNIT_ECONOMICS.md) | What a customer is worth to Meterline, with the math |
 | [METRICS.md](METRICS.md) | The numbers we would watch |
 | [CUSTOMER_CONVERSATIONS.md](CUSTOMER_CONVERSATIONS.md) | Who we contacted and what they said |
+| [BUILD_LOG.md](BUILD_LOG.md) | What happened on each day |
+| [RETRO.md](RETRO.md) | The hardest bug, a changed decision, and how AI tools were used |
 
 <br>
 
